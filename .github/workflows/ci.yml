@@ -1,0 +1,78 @@
+# Tests against the hangui release named in HANGUI_VERSION (contracts.md §11.5):
+# the binary and the conformance suite come from that release, never from
+# hangui's sources. Until that release exists (hangui batch 15) this workflow
+# cannot pass; locally use HANGUI_BIN and HANGUI_CONFORMANCE (README).
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Release files of hangui
+        run: |
+          version="$(tr -d '[:space:]' < HANGUI_VERSION)"
+          base="https://github.com/insigmo/hangui/releases/download/v${version}"
+          curl -fsSL -o checksums.json "${base}/checksums.json"
+          curl -fsSL -o "${RUNNER_TEMP}/conformance.tar.gz" "${base}/hangui-conformance-${version}.tar.gz"
+          echo "HANGUI_CONFORMANCE=${RUNNER_TEMP}/conformance.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Install (embeds the release's sha256 table)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pytest>=7" "mypy>=1.10" "ruff>=0.6"
+          git diff --stat hangui/_checksums.py
+
+      - name: Download hangui through the SDK itself (§11.6)
+        run: |
+          bin="$(HANGUI_CACHE_DIR="${RUNNER_TEMP}/cache" python -m hangui fetch)"
+          echo "HANGUI_BIN=${bin}" >> "$GITHUB_ENV"
+
+      - name: pytest
+        run: python -m pytest -q
+
+      - name: mypy and ruff
+        if: matrix.python == '3.13'
+        run: |
+          python -m mypy
+          python -m ruff check
+          python -m ruff format --check
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build sdist and wheel with the release checksums
+        run: |
+          version="$(tr -d '[:space:]' < HANGUI_VERSION)"
+          curl -fsSL -o checksums.json "https://github.com/insigmo/hangui/releases/download/v${version}/checksums.json"
+          python -m pip install build
+          HANGUI_RELEASE=1 python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
