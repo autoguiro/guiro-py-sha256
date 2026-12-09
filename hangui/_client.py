@@ -31,10 +31,6 @@ def _point(at: Point) -> Dict[str, int]:
     return {"x": int(x), "y": int(y)}
 
 
-def _quote(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"')
-
-
 class Hangui:
     """A connection to ``hangui serve``. Use :func:`connect` or :func:`start`.
 
