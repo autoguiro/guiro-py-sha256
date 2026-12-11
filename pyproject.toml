@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "guiro"
+dynamic = ["version"]
+description = "Read and drive any desktop GUI from Python tests, through guiro's local HTTP API"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "insigmo" }]
+keywords = ["gui", "automation", "testing", "accessibility", "pytest"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Pytest",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+# No runtime dependencies: the standard library only (batch 17, task 1).
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/autoguiro/guiro-py"
+Issues = "https://github.com/autoguiro/guiro-py/issues"
+
+[project.entry-points.pytest11]
+guiro = "guiro.pytest_plugin"
+
+[dependency-groups]
+dev = ["pytest>=7", "mypy>=1.10", "ruff>=0.6"]
+
+[tool.hatch.version]
+path = "guiro/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["guiro", "tests", "examples", "scripts", "GUIRO_VERSION", "README.md", "LICENSE", "hatch_build.py"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["guiro"]
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.mypy]
+strict = true
+
+files = ["guiro", "tests", "examples", "scripts", "hatch_build.py"]
+
+[[tool.mypy.overrides]]
+module = ["hatchling.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "A"]
+ignore = [
+    "UP006", "UP007", "UP035", "UP045",  # typing.List/Optional keep 3.9 readable for users
+    "PT018",  # one assert with "and" reads fine in tests
+    "RUF001", "RUF002", "RUF003",  # the em dash in messages is contracts.md §11.6 text
+]

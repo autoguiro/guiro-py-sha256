@@ -1,3 +1,17 @@
+.venv/
+.local-guiro/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+checksums.json
+.venv39/
+
+# --- GitHub template ---
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
