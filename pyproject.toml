@@ -3,9 +3,9 @@ requires = ["hatchling>=1.18"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hangui"
+name = "guiro"
 dynamic = ["version"]
-description = "Read and drive any desktop GUI from Python tests, through hangui's local HTTP API"
+description = "Read and drive any desktop GUI from Python tests, through guiro's local HTTP API"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -27,23 +27,23 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/insigmo/hangui-python"
-Issues = "https://github.com/insigmo/hangui-python/issues"
+Homepage = "https://github.com/insigmo/guiro-python"
+Issues = "https://github.com/insigmo/guiro-python/issues"
 
 [project.entry-points.pytest11]
-hangui = "hangui.pytest_plugin"
+guiro = "guiro.pytest_plugin"
 
 [dependency-groups]
 dev = ["pytest>=7", "mypy>=1.10", "ruff>=0.6"]
 
 [tool.hatch.version]
-path = "hangui/_version.py"
+path = "guiro/_version.py"
 
 [tool.hatch.build.targets.sdist]
-include = ["hangui", "tests", "examples", "scripts", "HANGUI_VERSION", "README.md", "LICENSE", "hatch_build.py"]
+include = ["guiro", "tests", "examples", "scripts", "GUIRO_VERSION", "README.md", "LICENSE", "hatch_build.py"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["hangui"]
+packages = ["guiro"]
 
 [tool.hatch.build.hooks.custom]
 path = "hatch_build.py"
@@ -55,7 +55,7 @@ addopts = "-ra"
 [tool.mypy]
 strict = true
 
-files = ["hangui", "tests", "examples", "scripts", "hatch_build.py"]
+files = ["guiro", "tests", "examples", "scripts", "hatch_build.py"]
 
 [[tool.mypy.overrides]]
 module = ["hatchling.*"]

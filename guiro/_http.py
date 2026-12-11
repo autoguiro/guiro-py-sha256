@@ -1,4 +1,4 @@
-"""Talking to ``hangui serve`` over HTTP (contracts.md §10) with the standard library."""
+"""Talking to ``guiro serve`` over HTTP (contracts.md §10) with the standard library."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ import urllib.request
 from typing import Any, Dict, Mapping, Optional, Tuple, Union
 from urllib.parse import urlencode
 
-from .errors import HanguiError, NotRunning, error_from_payload
+from .errors import GuiroError, NotRunning, error_from_payload
 
 # The API is on loopback (or a host the user named); proxies from the
 # environment must not see it, so the opener ignores them.
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
-_NOT_RUNNING_FIX = "start `hangui serve`, or use hangui.start() to start one from the test"
+_NOT_RUNNING_FIX = "start `guiro serve`, or use guiro.start() to start one from the test"
 
 
 class Transport:
@@ -72,12 +72,12 @@ class Transport:
         except (urllib.error.URLError, ConnectionError, socket.timeout, OSError) as err:
             reason = getattr(err, "reason", err)
             if isinstance(reason, (socket.timeout, TimeoutError)):
-                raise HanguiError(
-                    f"no answer from hangui at {self.url} within {timeout_s:.0f} s ({method} {path})",
+                raise GuiroError(
+                    f"no answer from guiro at {self.url} within {timeout_s:.0f} s ({method} {path})",
                     code="internal",
-                    fix="the server is busy or hung; see its log (stderr of `hangui serve`)",
+                    fix="the server is busy or hung; see its log (stderr of `guiro serve`)",
                 ) from err
-            raise NotRunning(f"hangui is not running at {self.url} ({reason})", fix=_NOT_RUNNING_FIX) from err
+            raise NotRunning(f"guiro is not running at {self.url} ({reason})", fix=_NOT_RUNNING_FIX) from err
 
     def call(
         self,
@@ -99,13 +99,13 @@ class Transport:
         try:
             return json.loads(payload.decode("utf-8")) if payload else {}
         except ValueError as err:
-            raise HanguiError(
+            raise GuiroError(
                 f"{method} {path}: the answer is not JSON ({payload[:120]!r})",
                 code="internal",
             ) from err
 
 
-def _error_for(status: int, payload: bytes, what: str) -> HanguiError:
+def _error_for(status: int, payload: bytes, what: str) -> GuiroError:
     try:
         data = json.loads(payload.decode("utf-8"))
     except ValueError:
@@ -113,4 +113,4 @@ def _error_for(status: int, payload: bytes, what: str) -> HanguiError:
     if isinstance(data, dict) and "error" in data:
         return error_from_payload(data, status)
     text = payload.decode("utf-8", "replace").strip()[:300]
-    return HanguiError(f"{what}: HTTP {status} {text}".rstrip(), code="internal", status=status)
+    return GuiroError(f"{what}: HTTP {status} {text}".rstrip(), code="internal", status=status)

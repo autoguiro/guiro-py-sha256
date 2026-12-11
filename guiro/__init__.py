@@ -1,21 +1,21 @@
-"""Python client for hangui: read and drive any GUI from tests.
+"""Python client for guiro: read and drive any GUI from tests.
 
-Talks to ``hangui serve`` over its local HTTP API (contracts.md §10 of
-hangui). Starts the server itself when none runs, downloading the hangui
+Talks to ``guiro serve`` over its local HTTP API (contracts.md §10 of
+guiro). Starts the server itself when none runs, downloading the guiro
 binary on first use.
 
-    import hangui
+    import guiro
 
-    with hangui.start() as client:
+    with guiro.start() as client:
         app = client.launch("gnome-calculator")
         app.locator('button[name="7"]').invoke()
 
-For pytest, the ``hangui`` and ``hangui_app`` fixtures are installed with
+For pytest, the ``guiro`` and ``guiro_app`` fixtures are installed with
 the package.
 """
 
 from ._binary import ensure_binary
-from ._client import App, Hangui, Locator, connect, is_running, launch, start
+from ._client import App, Guiro, Locator, connect, is_running, launch, start
 from ._types import ActionResult, Bounds, Health, Node, Point, SelectorReport
 from ._version import PROTOCOL, __version__
 from .errors import (
@@ -24,7 +24,7 @@ from .errors import (
     Disabled,
     DownloadFailed,
     Forbidden,
-    HanguiError,
+    GuiroError,
     InternalError,
     NotFound,
     NotRunning,
@@ -48,8 +48,8 @@ __all__ = [
     "Disabled",
     "DownloadFailed",
     "Forbidden",
-    "Hangui",
-    "HanguiError",
+    "Guiro",
+    "GuiroError",
     "Health",
     "InternalError",
     "Locator",

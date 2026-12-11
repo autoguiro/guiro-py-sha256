@@ -1,5 +1,5 @@
 .venv/
-.local-hangui/
+.local-guiro/
 __pycache__/
 *.pyc
 .mypy_cache/

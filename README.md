@@ -1,34 +1,34 @@
-# hangui for Python
+# guiro for Python
 
 Read and drive any desktop GUI from Python tests. This package is a thin
-client of [hangui](https://github.com/insigmo/hangui)'s local HTTP API
-(`hangui serve`); it has no runtime dependencies.
+client of [guiro](https://github.com/insigmo/guiro)'s local HTTP API
+(`guiro serve`); it has no runtime dependencies.
 
 ```python
-def test_view_opens_protection_center(hangui_app):
-    app = hangui_app("kesl-gui", probe="auto")
+def test_view_opens_protection_center(guiro_app):
+    app = guiro_app("kesl-gui", probe="auto")
     app.locator('button[name="View"]').invoke()
     app.locator('heading[name="Protection Center"]').wait()
 ```
 
-Run it with plain `pytest`. The `hangui` fixture uses a hangui server that is
+Run it with plain `pytest`. The `guiro` fixture uses a guiro server that is
 already running (and leaves it running), or starts one for the test session
-and stops it at the end. If no hangui binary is around, it is downloaded once
+and stops it at the end. If no guiro binary is around, it is downloaded once
 into the cache, and every step is printed on stderr:
 
 ```
-hangui: binary not found (HANGUI_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
-hangui: https://github.com/insigmo/hangui/releases/download/v0.1.0/hangui-0.1.0-linux-x86_64.gz
-hangui:   -> /home/u/.cache/hangui/0.1.0/hangui
-hangui: 6.2 MB, sha256 ok, ready in 3.1 s
+guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
+guiro: https://github.com/insigmo/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
+guiro:   -> /home/u/.cache/guiro/0.1.0/guiro
+guiro: 6.2 MB, sha256 ok, ready in 3.1 s
 ```
 
 ## Without pytest
 
 ```python
-import hangui
+import guiro
 
-app = hangui.launch("gnome-calculator")  # starts (or finds) hangui, then the app
+app = guiro.launch("gnome-calculator")  # starts (or finds) guiro, then the app
 app.locator('button[name="7"]').invoke()
 print(app.locator("edit").text())
 app.close()  # closes the app and the server it started
@@ -37,19 +37,19 @@ app.close()  # closes the app and the server it started
 or with an explicit client:
 
 ```python
-with hangui.start() as client:  # connect, or start `hangui serve`
+with guiro.start() as client:  # connect, or start `guiro serve`
     app = client.launch("gnome-calculator")
     print(client.tree(app.selector, text=True))
 ```
 
-`hangui.connect()` only connects (raises `NotRunning` otherwise),
-`hangui.is_running()` asks without raising, and `hangui.ensure_binary()`
-(or `python -m hangui fetch` in a CI image) finds or downloads the binary
+`guiro.connect()` only connects (raises `NotRunning` otherwise),
+`guiro.is_running()` asks without raising, and `guiro.ensure_binary()`
+(or `python -m guiro fetch` in a CI image) finds or downloads the binary
 without starting anything.
 
 ## Selectors and locators
 
-Selectors are hangui's (`application[name="x"] >> button[name~="scan"]`,
+Selectors are guiro's (`application[name="x"] >> button[name~="scan"]`,
 `*[id="okButton"]`, `tab_list > tab:nth(2)`). A `Locator` is lazy: the
 selector is resolved again on every call, and actions wait (default 5000 ms)
 until exactly one visible, enabled element matches.
@@ -68,7 +68,7 @@ selector for an element, for writing tests), `type`, `press` and
 
 ## Errors
 
-Every error is a `hangui.HanguiError` with `code`, `message`, `fix`,
+Every error is a `guiro.GuiroError` with `code`, `message`, `fix`,
 `candidates` and `cause`; subclasses by code: `NotFound`, `Ambiguous`,
 `Disabled`, `Timeout`, `Unsupported`, `PermissionDenied`, `Stale`,
 `UsageError`, `InternalError`, `Forbidden`, `PortInUse`, `NotRunning`,
@@ -82,35 +82,35 @@ The first one found wins.
 
 | What | Argument | Environment | Then |
 |---|---|---|---|
-| address | `url` / `port` | `HANGUI_URL`, `HANGUI_PORT` | `http://127.0.0.1:7357` |
-| token | `token` | `HANGUI_TOKEN` | the server's state file (loopback only) |
-| binary | `binary` | `HANGUI_BIN` | `PATH`, cache, download |
-| action timeout | `timeout` (ms) | `HANGUI_TIMEOUT_MS` | 5000 |
+| address | `url` / `port` | `GUIRO_URL`, `GUIRO_PORT` | `http://127.0.0.1:7357` |
+| token | `token` | `GUIRO_TOKEN` | the server's state file (loopback only) |
+| binary | `binary` | `GUIRO_BIN` | `PATH`, cache, download |
+| action timeout | `timeout` (ms) | `GUIRO_TIMEOUT_MS` | 5000 |
 
-Also: `HANGUI_START_TIMEOUT_MS` (10000), `HANGUI_CACHE_DIR`,
-`HANGUI_DOWNLOAD=0` (never download), `HANGUI_DOWNLOAD_URL`,
-`HANGUI_DOWNLOAD_TIMEOUT_MS` (120000), `HTTPS_PROXY` / `NO_PROXY`.
+Also: `GUIRO_START_TIMEOUT_MS` (10000), `GUIRO_CACHE_DIR`,
+`GUIRO_DOWNLOAD=0` (never download), `GUIRO_DOWNLOAD_URL`,
+`GUIRO_DOWNLOAD_TIMEOUT_MS` (120000), `HTTPS_PROXY` / `NO_PROXY`.
 
-pytest options: `--hangui-port` (`0`: a private server on a free port, for
-parallel workers), `--hangui-url`, `--hangui-bin`, `--hangui-fixture` (serve a
-recorded tree instead of the desktop). When a test that used `hangui_app`
+pytest options: `--guiro-port` (`0`: a private server on a free port, for
+parallel workers), `--guiro-url`, `--guiro-bin`, `--guiro-fixture` (serve a
+recorded tree instead of the desktop). When a test that used `guiro_app`
 fails, a screenshot and the text tree of each of its applications are saved
 in the test's `tmp_path` and added to the report.
 
 ## Versions
 
-The package version equals the hangui version it is built for
-(`HANGUI_VERSION`); it downloads exactly that hangui release and checks it
+The package version equals the guiro version it is built for
+(`GUIRO_VERSION`); it downloads exactly that guiro release and checks it
 against sha256 sums embedded in the package.
 
 ## Development
 
 ```
 uv venv && uv pip install -e . pytest mypy ruff hatchling
-HANGUI_BIN=/path/to/hangui HANGUI_CONFORMANCE=/path/to/hangui-conformance-<version> pytest
+GUIRO_BIN=/path/to/guiro GUIRO_CONFORMANCE=/path/to/guiro-conformance-<version> pytest
 mypy && ruff check && ruff format --check
 ```
 
-`HANGUI_CONFORMANCE` is the unpacked `hangui-conformance-<version>.tar.gz`
-from the hangui release (or its `.tar.gz` path); without it and `HANGUI_BIN`
+`GUIRO_CONFORMANCE` is the unpacked `guiro-conformance-<version>.tar.gz`
+from the guiro release (or its `.tar.gz` path); without it and `GUIRO_BIN`
 the tests that need a server are skipped.

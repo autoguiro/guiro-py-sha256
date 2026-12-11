@@ -1,9 +1,9 @@
-"""Errors raised by the hangui client (contracts.md §6, §11.4).
+"""Errors raised by the guiro client (contracts.md §6, §11.4).
 
-Every error is a :class:`HanguiError`. Its ``code`` is the string from the
+Every error is a :class:`GuiroError`. Its ``code`` is the string from the
 server (``not_found``, ``ambiguous``, …) or one of the SDK's own codes
 (``not_running``, ``binary_not_found``, …). A code this SDK does not know
-yet still arrives as a plain :class:`HanguiError` with that code, so a newer
+yet still arrives as a plain :class:`GuiroError` with that code, so a newer
 server does not break an older SDK.
 
 ``str(error)`` carries the message, the ``fix`` and the candidates: it is
@@ -20,7 +20,7 @@ __all__ = [
     "Disabled",
     "DownloadFailed",
     "Forbidden",
-    "HanguiError",
+    "GuiroError",
     "InternalError",
     "NotFound",
     "NotRunning",
@@ -36,7 +36,7 @@ __all__ = [
 ]
 
 
-class HanguiError(Exception):
+class GuiroError(Exception):
     """Base error: ``code``, ``message``, ``fix``, ``candidates``, ``cause``."""
 
     #: The code this class stands for; ``""`` on the base class.
@@ -83,114 +83,114 @@ class HanguiError(Exception):
 
 
 def _rebuild(
-    cls: Type[HanguiError],
+    cls: Type[GuiroError],
     message: str,
     code: str,
     fix: Optional[str],
     candidates: List[str],
     cause: Optional[BaseException],
     status: Optional[int],
-) -> HanguiError:
+) -> GuiroError:
     return cls(message, code=code, fix=fix, candidates=candidates, cause=cause, status=status)
 
 
-class InternalError(HanguiError):
-    """``internal``: unexpected failure inside hangui."""
+class InternalError(GuiroError):
+    """``internal``: unexpected failure inside guiro."""
 
     CODE = "internal"
 
 
-class UsageError(HanguiError):
+class UsageError(GuiroError):
     """``usage``: bad arguments or selector syntax."""
 
     CODE = "usage"
 
 
-class NotFound(HanguiError):
+class NotFound(GuiroError):
     """``not_found``: the selector matched nothing."""
 
     CODE = "not_found"
 
 
-class Ambiguous(HanguiError):
+class Ambiguous(GuiroError):
     """``ambiguous``: an action needs one match and got several; see ``candidates``."""
 
     CODE = "ambiguous"
 
 
-class Unsupported(HanguiError):
+class Unsupported(GuiroError):
     """``unsupported``: the OS, shell or server mode does not offer this."""
 
     CODE = "unsupported"
 
 
-class PermissionDenied(HanguiError):
+class PermissionDenied(GuiroError):
     """``permission_denied``: the OS refused; ``fix`` says what to enable."""
 
     CODE = "permission_denied"
 
 
-class Timeout(HanguiError):
+class Timeout(GuiroError):
     """``timeout``: the wait ran out; ``cause`` is the last error before that."""
 
     CODE = "timeout"
 
 
-class Stale(HanguiError):
+class Stale(GuiroError):
     """``stale``: the element no longer exists."""
 
     CODE = "stale"
 
 
-class Disabled(HanguiError):
+class Disabled(GuiroError):
     """``disabled``: the element is not enabled; nothing was done."""
 
     CODE = "disabled"
 
 
-class PortInUse(HanguiError):
-    """``port_in_use``: ``hangui serve`` could not take the port."""
+class PortInUse(GuiroError):
+    """``port_in_use``: ``guiro serve`` could not take the port."""
 
     CODE = "port_in_use"
 
 
-class Forbidden(HanguiError):
+class Forbidden(GuiroError):
     """``forbidden``: token, ``Origin`` or ``Host`` refused by the server."""
 
     CODE = "forbidden"
 
 
-class NotRunning(HanguiError):
-    """``not_running``: no hangui answers at the address."""
+class NotRunning(GuiroError):
+    """``not_running``: no guiro answers at the address."""
 
     CODE = "not_running"
 
 
-class ProtocolMismatch(HanguiError):
+class ProtocolMismatch(GuiroError):
     """``protocol_mismatch``: the server speaks another HTTP API protocol."""
 
     CODE = "protocol_mismatch"
 
 
-class ServerStartFailed(HanguiError):
-    """``server_start_failed``: ``hangui serve`` did not become ready."""
+class ServerStartFailed(GuiroError):
+    """``server_start_failed``: ``guiro serve`` did not become ready."""
 
     CODE = "server_start_failed"
 
 
-class BinaryNotFound(HanguiError):
-    """``binary_not_found``: no hangui binary and downloading is off or impossible."""
+class BinaryNotFound(GuiroError):
+    """``binary_not_found``: no guiro binary and downloading is off or impossible."""
 
     CODE = "binary_not_found"
 
 
-class DownloadFailed(HanguiError):
+class DownloadFailed(GuiroError):
     """``download_failed``: network, HTTP status or checksum; nothing was cached."""
 
     CODE = "download_failed"
 
 
-_BY_CODE: Dict[str, Type[HanguiError]] = {
+_BY_CODE: Dict[str, Type[GuiroError]] = {
     cls.CODE: cls
     for cls in (
         InternalError,
@@ -213,7 +213,7 @@ _BY_CODE: Dict[str, Type[HanguiError]] = {
 }
 
 
-def error_from_payload(payload: Mapping[str, Any], status: Optional[int] = None) -> HanguiError:
+def error_from_payload(payload: Mapping[str, Any], status: Optional[int] = None) -> GuiroError:
     """Build the error for a §6 JSON body (``{"error": …, "message": …}``)."""
     code = str(payload.get("error") or "internal")
     message = str(payload.get("message") or code)
@@ -221,12 +221,12 @@ def error_from_payload(payload: Mapping[str, Any], status: Optional[int] = None)
     raw_candidates = payload.get("candidates")
     candidates = [str(c) for c in raw_candidates] if isinstance(raw_candidates, list) else []
     raw_cause = payload.get("cause")
-    cause: Optional[HanguiError] = None
+    cause: Optional[GuiroError] = None
     if isinstance(raw_cause, Mapping):
         cause = error_from_payload(raw_cause)
     elif isinstance(raw_cause, str) and raw_cause:
-        cause = HanguiError(raw_cause, code=raw_cause)
-    cls = _BY_CODE.get(code, HanguiError)
+        cause = GuiroError(raw_cause, code=raw_cause)
+    cls = _BY_CODE.get(code, GuiroError)
     return cls(
         message,
         code=code,

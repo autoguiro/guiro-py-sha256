@@ -1,4 +1,4 @@
-"""Starting and stopping an own ``hangui serve`` (contracts.md §10.1, §11.2)."""
+"""Starting and stopping an own ``guiro serve`` (contracts.md §10.1, §11.2)."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ import time
 from pathlib import Path
 from typing import IO, Any, Deque, Dict, List, Optional, Sequence
 
-from .errors import HanguiError, PortInUse, ServerStartFailed, error_from_payload
+from .errors import GuiroError, PortInUse, ServerStartFailed, error_from_payload
 
-log = logging.getLogger("hangui.server")
+log = logging.getLogger("guiro.server")
 
 
 class ServerProcess:
-    """A ``hangui serve`` child of this process."""
+    """A ``guiro serve`` child of this process."""
 
     def __init__(self, proc: subprocess.Popen[bytes], ready: Dict[str, Any], stderr_tail: Deque[str]) -> None:
         self.proc = proc
@@ -56,18 +56,16 @@ class ServerProcess:
                 env=env,
             )
         except OSError as err:
-            raise ServerStartFailed(f"cannot run {binary}: {err}", fix="check HANGUI_BIN / binary=", cause=err) from err
+            raise ServerStartFailed(f"cannot run {binary}: {err}", fix="check GUIRO_BIN / binary=", cause=err) from err
 
         tail: Deque[str] = collections.deque(maxlen=50)
         assert proc.stdout is not None and proc.stderr is not None
         stderr_done = threading.Event()
         threading.Thread(
-            target=_pump_stderr, args=(proc.stderr, tail, stderr_done), name="hangui-serve-stderr", daemon=True
+            target=_pump_stderr, args=(proc.stderr, tail, stderr_done), name="guiro-serve-stderr", daemon=True
         ).start()
         lines: queue.Queue[Optional[str]] = queue.Queue()
-        threading.Thread(
-            target=_pump_stdout, args=(proc.stdout, lines), name="hangui-serve-stdout", daemon=True
-        ).start()
+        threading.Thread(target=_pump_stdout, args=(proc.stdout, lines), name="guiro-serve-stdout", daemon=True).start()
 
         deadline = time.monotonic() + timeout_ms / 1000.0
         while True:
@@ -75,8 +73,8 @@ class ServerProcess:
             if left <= 0:
                 _kill(proc)
                 raise ServerStartFailed(
-                    f"`hangui serve` did not report readiness within {timeout_ms} ms",
-                    fix="raise HANGUI_START_TIMEOUT_MS, or run the command by hand to see why:\n  "
+                    f"`guiro serve` did not report readiness within {timeout_ms} ms",
+                    fix="raise GUIRO_START_TIMEOUT_MS, or run the command by hand to see why:\n  "
                     + " ".join(cmd)
                     + _tail_text(tail),
                 )
@@ -101,7 +99,7 @@ class ServerProcess:
         if self.proc.poll() is None and shutdown is not None:
             try:
                 shutdown()
-            except HanguiError as err:
+            except GuiroError as err:
                 log.debug("shutdown request failed: %s", err)
         try:
             self.proc.wait(timeout=grace_s)
@@ -141,7 +139,7 @@ def _tail_text(tail: Deque[str]) -> str:
     return "\nlast lines of its stderr:\n  " + "\n  ".join(list(tail)[-10:])
 
 
-def _start_error(code: Optional[int], tail: Deque[str], cmd: List[str]) -> HanguiError:
+def _start_error(code: Optional[int], tail: Deque[str], cmd: List[str]) -> GuiroError:
     # The last stderr line of a failed start is a §6 error as one JSON line.
     for line in reversed(tail):
         try:
@@ -153,12 +151,12 @@ def _start_error(code: Optional[int], tail: Deque[str], cmd: List[str]) -> Hangu
             if isinstance(err, PortInUse):
                 return err
             return ServerStartFailed(
-                f"`hangui serve` exited with code {code}: {err.message}",
+                f"`guiro serve` exited with code {code}: {err.message}",
                 fix=err.fix or "run the command by hand to see why:\n  " + " ".join(cmd),
                 cause=err,
             )
         break
     return ServerStartFailed(
-        f"`hangui serve` exited with code {code} before it was ready",
+        f"`guiro serve` exited with code {code} before it was ready",
         fix="run the command by hand to see why:\n  " + " ".join(cmd) + _tail_text(tail),
     )

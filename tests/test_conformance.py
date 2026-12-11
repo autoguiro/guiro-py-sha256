@@ -1,7 +1,7 @@
-"""The hangui conformance suite (contracts.md §11.5), run through this SDK.
+"""The guiro conformance suite (contracts.md §11.5), run through this SDK.
 
-Follows the rules of the suite's README: a fresh ``hangui serve --port 0
---fixture …`` (started by :func:`hangui.start`), ``fixture/reset`` before
+Follows the rules of the suite's README: a fresh ``guiro serve --port 0
+--fixture …`` (started by :func:`guiro.start`), ``fixture/reset`` before
 each case, the matching rule for ``json``, PNG size from IHDR, the process
 checks, and a clean shutdown. Every error answer is also mapped through the
 SDK's error types, so a code the SDK does not know shows up here.
@@ -17,9 +17,9 @@ from typing import Any, Dict, Iterator, List, Tuple
 
 import pytest
 
-import hangui
-from hangui._http import Transport
-from hangui.errors import HanguiError, error_from_payload
+import guiro
+from guiro._http import Transport
+from guiro.errors import GuiroError, error_from_payload
 
 from .conftest import _SUITE
 
@@ -81,28 +81,28 @@ def check_sdk_error(status: int, data: Any) -> None:
         return
     err = error_from_payload(data, status)
     assert err.code == data["error"]
-    assert type(err) is not HanguiError, f"SDK has no class for error code {data['error']!r}"
+    assert type(err) is not GuiroError, f"SDK has no class for error code {data['error']!r}"
     if data.get("fix"):
         assert str(data["fix"]) in str(err)
     for candidate in data.get("candidates", []):
         assert str(candidate) in str(err)
     if isinstance(data.get("cause"), dict):
-        assert isinstance(err.cause, HanguiError)
+        assert isinstance(err.cause, GuiroError)
         assert err.cause.code == data["cause"].get("error")
 
 
 @pytest.fixture(scope="module")
-def conformance_server(hangui_bin: Path, suite: Path) -> Iterator[hangui.Hangui]:
+def conformance_server(guiro_bin: Path, suite: Path) -> Iterator[guiro.Guiro]:
     fixture = (suite / SUITE["fixture"]).resolve()
-    client = hangui.start(port=0, fixture=fixture, binary=hangui_bin)
+    client = guiro.start(port=0, fixture=fixture, binary=guiro_bin)
     try:
-        assert client.health()["protocol"] == SUITE["protocol"] == hangui.PROTOCOL
+        assert client.health()["protocol"] == SUITE["protocol"] == guiro.PROTOCOL
         yield client
     finally:
         client.close()
 
 
-def run_step(client: hangui.Hangui, step: Dict[str, Any]) -> None:
+def run_step(client: guiro.Guiro, step: Dict[str, Any]) -> None:
     req, expect = step["request"], step["expect"]
     port = int(client.url.rsplit(":", 1)[1])
     headers = {"Host": f"127.0.0.1:{port}"}
@@ -136,18 +136,18 @@ def run_step(client: hangui.Hangui, step: Dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_case(conformance_server: hangui.Hangui, case: Dict[str, Any]) -> None:
+def test_case(conformance_server: guiro.Guiro, case: Dict[str, Any]) -> None:
     conformance_server.reset_fixture()
     for step in case["steps"]:
         run_step(conformance_server, step)
 
 
 @pytest.mark.parametrize("check", PROCESSES, ids=[p["name"] for p in PROCESSES])
-def test_process(conformance_server: hangui.Hangui, hangui_bin: Path, suite: Path, check: Dict[str, Any]) -> None:
+def test_process(conformance_server: guiro.Guiro, guiro_bin: Path, suite: Path, check: Dict[str, Any]) -> None:
     port = conformance_server.url.rsplit(":", 1)[1]
     fixture = str((suite / SUITE["fixture"]).resolve())
     args = [a.replace("{port}", port).replace("{fixture}", fixture) for a in check["args"]]
-    proc = subprocess.run([str(hangui_bin), *args], capture_output=True, timeout=10, stdin=subprocess.DEVNULL)
+    proc = subprocess.run([str(guiro_bin), *args], capture_output=True, timeout=10, stdin=subprocess.DEVNULL)
     expect = check["expect"]
     if "exit" in expect:
         assert proc.returncode == expect["exit"], proc.stderr.decode("utf-8", "replace")
@@ -162,12 +162,12 @@ def test_suite_is_not_empty(suite: Path) -> None:
     assert CASES and PROCESSES, f"{suite}: no cases"
 
 
-def test_shutdown_is_clean(hangui_bin: Path, sample_fixture: Path) -> None:
-    client = hangui.start(port=0, fixture=sample_fixture, binary=hangui_bin)
+def test_shutdown_is_clean(guiro_bin: Path, sample_fixture: Path) -> None:
+    client = guiro.start(port=0, fixture=sample_fixture, binary=guiro_bin)
     server = client._server
     assert server is not None and server.state_file is not None
     assert server.state_file.is_file()
     client.close()
     assert server.proc.wait(timeout=10) == 0
     assert not server.state_file.exists()
-    assert not hangui.is_running(client.url)
+    assert not guiro.is_running(client.url)

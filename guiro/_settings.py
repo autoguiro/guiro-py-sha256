@@ -41,15 +41,15 @@ def resolve_url(
     port: Optional[int] = None,
     environ: Optional[Mapping[str, str]] = None,
 ) -> str:
-    """Address of the server: ``url`` or ``port``, ``HANGUI_URL``, ``HANGUI_PORT``, 7357."""
+    """Address of the server: ``url`` or ``port``, ``GUIRO_URL``, ``GUIRO_PORT``, 7357."""
     env = _env(environ)
     if url:
         return url.rstrip("/")
     if port is not None:
         return f"http://127.0.0.1:{port}"
-    if env.get("HANGUI_URL", "").strip():
-        return env["HANGUI_URL"].strip().rstrip("/")
-    raw_port = env.get("HANGUI_PORT", "").strip()
+    if env.get("GUIRO_URL", "").strip():
+        return env["GUIRO_URL"].strip().rstrip("/")
+    raw_port = env.get("GUIRO_PORT", "").strip()
     if raw_port:
         try:
             return f"http://127.0.0.1:{int(raw_port)}"
@@ -57,7 +57,7 @@ def resolve_url(
             from .errors import UsageError
 
             raise UsageError(
-                f"HANGUI_PORT={raw_port!r} is not a port number", fix="set HANGUI_PORT to e.g. 7357"
+                f"GUIRO_PORT={raw_port!r} is not a port number", fix="set GUIRO_PORT to e.g. 7357"
             ) from None
     return f"http://127.0.0.1:{DEFAULT_PORT}"
 
@@ -74,18 +74,18 @@ def is_loopback(url: str) -> bool:
 
 
 def resolve_timeout(timeout: Optional[float] = None, environ: Optional[Mapping[str, str]] = None) -> float:
-    """Action timeout in milliseconds: ``timeout``, ``HANGUI_TIMEOUT_MS``, 5000."""
+    """Action timeout in milliseconds: ``timeout``, ``GUIRO_TIMEOUT_MS``, 5000."""
     if timeout is not None:
         return float(timeout)
-    return float(_int_env(_env(environ), "HANGUI_TIMEOUT_MS", DEFAULT_TIMEOUT_MS))
+    return float(_int_env(_env(environ), "GUIRO_TIMEOUT_MS", DEFAULT_TIMEOUT_MS))
 
 
 def start_timeout_ms(environ: Optional[Mapping[str, str]] = None) -> int:
-    return _int_env(_env(environ), "HANGUI_START_TIMEOUT_MS", DEFAULT_START_TIMEOUT_MS)
+    return _int_env(_env(environ), "GUIRO_START_TIMEOUT_MS", DEFAULT_START_TIMEOUT_MS)
 
 
 def download_timeout_ms(environ: Optional[Mapping[str, str]] = None) -> int:
-    return _int_env(_env(environ), "HANGUI_DOWNLOAD_TIMEOUT_MS", DEFAULT_DOWNLOAD_TIMEOUT_MS)
+    return _int_env(_env(environ), "GUIRO_DOWNLOAD_TIMEOUT_MS", DEFAULT_DOWNLOAD_TIMEOUT_MS)
 
 
 def state_dir(environ: Optional[Mapping[str, str]] = None) -> Path:
@@ -93,12 +93,12 @@ def state_dir(environ: Optional[Mapping[str, str]] = None) -> Path:
     env = _env(environ)
     if sys.platform == "win32":
         base = env.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-        return Path(base) / "hangui" / "run"
+        return Path(base) / "guiro" / "run"
     runtime = env.get("XDG_RUNTIME_DIR", "").strip()
     if runtime:
-        return Path(runtime) / "hangui"
+        return Path(runtime) / "guiro"
     tmp = env.get("TMPDIR", "").strip() or "/tmp"
-    return Path(tmp) / f"hangui-{os.getuid()}"
+    return Path(tmp) / f"guiro-{os.getuid()}"
 
 
 def state_file(port: int, environ: Optional[Mapping[str, str]] = None) -> Path:
@@ -118,12 +118,12 @@ def resolve_token(
     url: str,
     environ: Optional[Mapping[str, str]] = None,
 ) -> Optional[str]:
-    """Token: ``token``, ``HANGUI_TOKEN``, the port's state file (loopback only)."""
+    """Token: ``token``, ``GUIRO_TOKEN``, the port's state file (loopback only)."""
     env = _env(environ)
     if token:
         return token
-    if env.get("HANGUI_TOKEN", "").strip():
-        return env["HANGUI_TOKEN"].strip()
+    if env.get("GUIRO_TOKEN", "").strip():
+        return env["GUIRO_TOKEN"].strip()
     if not is_loopback(url):
         return None
     state = read_state(state_file(url_port(url), environ))
@@ -134,9 +134,9 @@ def resolve_token(
 
 
 def cache_base(environ: Optional[Mapping[str, str]] = None) -> Path:
-    """``<cache>`` of §11.6: ``HANGUI_CACHE_DIR``, else the OS cache folder."""
+    """``<cache>`` of §11.6: ``GUIRO_CACHE_DIR``, else the OS cache folder."""
     env = _env(environ)
-    explicit = env.get("HANGUI_CACHE_DIR", "").strip()
+    explicit = env.get("GUIRO_CACHE_DIR", "").strip()
     if explicit:
         return Path(explicit)
     if sys.platform == "win32":
@@ -148,5 +148,5 @@ def cache_base(environ: Optional[Mapping[str, str]] = None) -> Path:
 
 
 def download_allowed(environ: Optional[Mapping[str, str]] = None) -> bool:
-    raw = _env(environ).get("HANGUI_DOWNLOAD", "").strip().lower()
+    raw = _env(environ).get("GUIRO_DOWNLOAD", "").strip().lower()
     return raw not in ("0", "false", "no", "off")

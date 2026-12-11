@@ -1,4 +1,4 @@
-"""The client: :class:`Hangui`, :class:`App`, :class:`Locator` (contracts.md §11.2, §11.3)."""
+"""The client: :class:`Guiro`, :class:`App`, :class:`Locator` (contracts.md §11.2, §11.3)."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from ._http import Transport
 from ._server import ServerProcess
 from ._types import ActionResult, Health, Node, Point, SelectorReport
 from ._version import PROTOCOL, __version__
-from .errors import HanguiError, NotFound, NotRunning, ProtocolMismatch
+from .errors import GuiroError, NotFound, NotRunning, ProtocolMismatch
 
-__all__ = ["App", "Hangui", "Locator", "connect", "is_running", "launch", "start"]
+__all__ = ["App", "Guiro", "Locator", "connect", "is_running", "launch", "start"]
 
 PathLike = Union[str, "os.PathLike[str]"]
 
@@ -31,8 +31,8 @@ def _point(at: Point) -> Dict[str, int]:
     return {"x": int(x), "y": int(y)}
 
 
-class Hangui:
-    """A connection to ``hangui serve``. Use :func:`connect` or :func:`start`.
+class Guiro:
+    """A connection to ``guiro serve``. Use :func:`connect` or :func:`start`.
 
     A context manager: leaving it calls :meth:`close`, which closes the
     applications this client launched and stops the server only if this
@@ -70,7 +70,7 @@ class Hangui:
 
     @property
     def version(self) -> str:
-        """hangui version the server reported."""
+        """guiro version the server reported."""
         return str(self._health.get("version", ""))
 
     @property
@@ -90,14 +90,14 @@ class Hangui:
             return
         self._closed = True
         for app in list(self._apps.values()):
-            with contextlib.suppress(HanguiError):
+            with contextlib.suppress(GuiroError):
                 app._close_app(None)
         self._apps.clear()
         if self._server is not None:
             server, self._server = self._server, None
             server.stop(lambda: self._call("POST", "/v1/shutdown", timeout_s=5.0))
 
-    def __enter__(self) -> Hangui:
+    def __enter__(self) -> Guiro:
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -105,7 +105,7 @@ class Hangui:
 
     def __repr__(self) -> str:
         own = "own server" if self.owns_server else "shared server"
-        return f"<Hangui {self.url} {self.version} ({own})>"
+        return f"<Guiro {self.url} {self.version} ({own})>"
 
     # -- low level ------------------------------------------------------------
 
@@ -231,7 +231,7 @@ class Hangui:
         """Every match (``POST /v1/find``); ``[]`` when nothing matches.
 
         With ``timeout`` (ms) > 0 it waits for at least one match and raises
-        :class:`~hangui.errors.Timeout` when none appears.
+        :class:`~guiro.errors.Timeout` when none appears.
         """
         ms = int(timeout)
         try:
@@ -302,7 +302,7 @@ class Hangui:
             body["screen"] = True
         png = self._call("POST", "/v1/screenshot", body, timeout_s=self._wait_s(ms), raw=True)
         if not isinstance(png, bytes):
-            raise HanguiError("screenshot: the server answered JSON instead of a PNG", code="internal")
+            raise GuiroError("screenshot: the server answered JSON instead of a PNG", code="internal")
         if path is not None:
             Path(path).write_bytes(png)
         return png
@@ -387,9 +387,9 @@ class Hangui:
 
 
 class App:
-    """An application started by :meth:`Hangui.launch` or :func:`hangui.launch`."""
+    """An application started by :meth:`Guiro.launch` or :func:`guiro.launch`."""
 
-    def __init__(self, client: Hangui, data: Mapping[str, Any], *, owns_client: bool = False) -> None:
+    def __init__(self, client: Guiro, data: Mapping[str, Any], *, owns_client: bool = False) -> None:
         self.client = client
         self.pid: int = int(data["pid"])
         self.node: Node = cast(Node, data.get("app") or {})
@@ -420,7 +420,7 @@ class App:
         return self.client.screenshot(path, app=self.name, timeout=timeout)
 
     def close(self, timeout: Optional[float] = None) -> None:
-        """Close the application (gently, then kill); for :func:`hangui.launch`, also its server."""
+        """Close the application (gently, then kill); for :func:`guiro.launch`, also its server."""
         try:
             self._close_app(timeout)
         finally:
@@ -456,7 +456,7 @@ class Locator:
     accessibility API, no synthetic input.
     """
 
-    def __init__(self, client: Hangui, selector: str) -> None:
+    def __init__(self, client: Guiro, selector: str) -> None:
         self.client = client
         self.selector = selector
 
@@ -558,38 +558,38 @@ class Locator:
 
 
 def is_running(url: Optional[str] = None) -> bool:
-    """True when hangui answers ``GET /v1/health`` at ``url`` within 1 s. Never raises."""
+    """True when guiro answers ``GET /v1/health`` at ``url`` within 1 s. Never raises."""
     try:
         target = _settings.resolve_url(url)
         data = Transport(target).call("GET", "/v1/health", timeout_s=1.0, auth=False)
     except Exception:
         return False
-    return isinstance(data, dict) and data.get("name") == "hangui"
+    return isinstance(data, dict) and data.get("name") == "guiro"
 
 
 def _health(transport: Transport) -> Health:
     try:
         data = transport.call("GET", "/v1/health", timeout_s=5.0, auth=False)
-    except HanguiError as err:
+    except GuiroError as err:
         if isinstance(err, NotRunning):
             raise
         raise NotRunning(
-            f"no hangui at {transport.url}: {err.message}",
-            fix="start `hangui serve`, or use hangui.start() to start one from the test",
+            f"no guiro at {transport.url}: {err.message}",
+            fix="start `guiro serve`, or use guiro.start() to start one from the test",
             cause=err,
         ) from err
-    if not isinstance(data, dict) or data.get("name") != "hangui":
+    if not isinstance(data, dict) or data.get("name") != "guiro":
         raise NotRunning(
-            f"something other than hangui answers at {transport.url}",
-            fix="point HANGUI_URL / HANGUI_PORT at hangui, or use hangui.start(port=0)",
+            f"something other than guiro answers at {transport.url}",
+            fix="point GUIRO_URL / GUIRO_PORT at guiro, or use guiro.start(port=0)",
         )
     protocol = data.get("protocol")
     if protocol != PROTOCOL:
         server_version = data.get("version", "?")
         raise ProtocolMismatch(
-            f"hangui {server_version} at {transport.url} speaks protocol {protocol}; "
-            f"hangui-python {__version__} speaks protocol {PROTOCOL}",
-            fix=f"install hangui {__version__} (or hangui-python {server_version}) so the versions match",
+            f"guiro {server_version} at {transport.url} speaks protocol {protocol}; "
+            f"guiro-python {__version__} speaks protocol {PROTOCOL}",
+            fix=f"install guiro {__version__} (or guiro-python {server_version}) so the versions match",
         )
     return cast(Health, data)
 
@@ -600,16 +600,16 @@ def connect(
     port: Optional[int] = None,
     token: Optional[str] = None,
     timeout: Optional[float] = None,
-) -> Hangui:
-    """Connect to a running ``hangui serve``; raises :class:`~hangui.errors.NotRunning` if none.
+) -> Guiro:
+    """Connect to a running ``guiro serve``; raises :class:`~guiro.errors.NotRunning` if none.
 
     Address, token and timeout follow contracts.md §11.1. The server is not
-    stopped by :meth:`Hangui.close`.
+    stopped by :meth:`Guiro.close`.
     """
     target = _settings.resolve_url(url, port)
     transport = Transport(target)
     health = _health(transport)
-    return Hangui(target, _settings.resolve_token(token, target), timeout=timeout, health=health)
+    return Guiro(target, _settings.resolve_token(token, target), timeout=timeout, health=health)
 
 
 def start(
@@ -621,11 +621,11 @@ def start(
     url: Optional[str] = None,
     token: Optional[str] = None,
     timeout: Optional[float] = None,
-) -> Hangui:
-    """Use the hangui running at the address, or start one (contracts.md §11.2).
+) -> Guiro:
+    """Use the guiro running at the address, or start one (contracts.md §11.2).
 
     A server that already runs is used and left running. Otherwise the binary
-    is found or downloaded (:func:`ensure_binary`) and ``hangui serve`` starts
+    is found or downloaded (:func:`ensure_binary`) and ``guiro serve`` starts
     as a child that dies with this process. ``port=0`` always starts an own
     server on a free port (parallel test workers).
     """
@@ -635,8 +635,8 @@ def start(
             return connect(target, token=token, timeout=timeout)
         if not _settings.is_loopback(target):
             raise NotRunning(
-                f"hangui is not running at {target}, and a server can only be started on this machine",
-                fix="start `hangui serve` on that host, or use a 127.0.0.1 address",
+                f"guiro is not running at {target}, and a server can only be started on this machine",
+                fix="start `guiro serve` on that host, or use a 127.0.0.1 address",
             )
         serve_port = _settings.url_port(target)
     else:
@@ -661,7 +661,7 @@ def start(
     except BaseException:
         server.stop(None, grace_s=0)
         raise
-    return Hangui(server.url, server_token, timeout=timeout, health=health, server=server)
+    return Guiro(server.url, server_token, timeout=timeout, health=health, server=server)
 
 
 def launch(
@@ -677,13 +677,13 @@ def launch(
     url: Optional[str] = None,
     binary: Optional[PathLike] = None,
 ) -> App:
-    """Start (or find) hangui and launch an application in one call.
+    """Start (or find) guiro and launch an application in one call.
 
     The returned :class:`App` owns its client: ``app.close()`` closes the
     application and the server it started (a server that was already
     running is left alone). For three-line scripts without a test fixture::
 
-        app = hangui.launch("gnome-calculator")
+        app = guiro.launch("gnome-calculator")
         app.locator('button[name="7"]').invoke()
         app.close()
     """
