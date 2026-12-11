@@ -1,7 +1,7 @@
 # guiro for Python
 
 Read and drive any desktop GUI from Python tests. This package is a thin
-client of [guiro](https://github.com/insigmo/guiro)'s local HTTP API
+client of [guiro](https://github.com/autoguiro/guiro)'s local HTTP API
 (`guiro serve`); it has no runtime dependencies.
 
 ```python
@@ -18,7 +18,7 @@ into the cache, and every step is printed on stderr:
 
 ```
 guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
-guiro: https://github.com/insigmo/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
+guiro: https://github.com/autoguiro/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
 guiro:   -> /home/u/.cache/guiro/0.1.0/guiro
 guiro: 6.2 MB, sha256 ok, ready in 3.1 s
 ```

@@ -30,7 +30,7 @@ from ._settings import cache_base, download_allowed, download_timeout_ms
 from ._version import PROTOCOL, __version__
 from .errors import BinaryNotFound, DownloadFailed, GuiroError
 
-DEFAULT_DOWNLOAD_URL = "https://github.com/insigmo/guiro/releases/download"
+DEFAULT_DOWNLOAD_URL = "https://github.com/autoguiro/guiro/releases/download"
 
 _EXE = ".exe" if sys.platform == "win32" else ""
 _announced: Set[str] = set()

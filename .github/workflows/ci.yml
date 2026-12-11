@@ -32,7 +32,7 @@ jobs:
       - name: Release files of guiro
         run: |
           version="$(tr -d '[:space:]' < GUIRO_VERSION)"
-          base="https://github.com/insigmo/guiro/releases/download/v${version}"
+          base="https://github.com/autoguiro/guiro/releases/download/v${version}"
           curl -fsSL -o checksums.json "${base}/checksums.json"
           curl -fsSL -o "${RUNNER_TEMP}/conformance.tar.gz" "${base}/guiro-conformance-${version}.tar.gz"
           echo "GUIRO_CONFORMANCE=${RUNNER_TEMP}/conformance.tar.gz" >> "$GITHUB_ENV"
@@ -69,7 +69,7 @@ jobs:
       - name: Build sdist and wheel with the release checksums
         run: |
           version="$(tr -d '[:space:]' < GUIRO_VERSION)"
-          curl -fsSL -o checksums.json "https://github.com/insigmo/guiro/releases/download/v${version}/checksums.json"
+          curl -fsSL -o checksums.json "https://github.com/autoguiro/guiro/releases/download/v${version}/checksums.json"
           python -m pip install build
           GUIRO_RELEASE=1 python -m build
       - uses: actions/upload-artifact@v4
